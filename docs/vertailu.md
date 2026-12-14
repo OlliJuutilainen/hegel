@@ -88,3 +88,101 @@ vinoviivaa lasketa kursiiviksi. Tarkistetaan täyden resoluution skanneilla.
   (10,3", Carta 1200; the-ebook-reader.com ja notebookcheck.net). Laitteen oma `wm size` on vielä tarkistamatta.
   Sovituskerroin on 1,095, ja sivun vierelle jää yhteensä 161 px. Riviväli on 34 px eli 3,8 mm.
 - Sivu on kaksipalstainen, joten pahvin luvun 12.2 b) mukaan täyttöpalkkeja ei lisätä.
+
+## Esikoe 2: Kant-Lexikon s. 2486 (artikkelin ensimmäinen sivu)
+
+Aineisto: chattiin lähetetty kuva (1263 × 2000 px, pienennetty Macin 2152 × 3408 px:n tiedostosta). Kultalitterointi
+on tehty eri tavalla kuin sivulla 2506: pohjana on deu-lukema, johon Claude korjasi kuvasta 17 kohtaa. Siksi deu:n
+CER on tässä alaraja: virhe, jonka sekä Tesseract että Claude ohittivat, ei näy. Olli tarkistaa litteroinnin.
+
+| Lukija | CER | CER (kirj.) | WER | Uskottavat väärät sanat |
+|---|---|---|---|---|
+| deu | 0,47 % | 0,20 % | 3,52 % | 0 (mittari laski yhden, ks. alla) |
+| script/Latin | 0,47 % | 0,22 % | 4,00 % | 1: *Erkenntniß* → *Erkenntnis* |
+
+- Mittarin osuma deu:lle on mittausvirhe: nuoli puuttui (`-Spontaneität`), ja vertailu luki loput sanasta oikeaksi
+  sanaksi.
+- **script/Latin muutti kerran vanhan kirjoitusasun nykyiseksi** (*Erkenntniß* → *Erkenntnis*). Se on juuri sitä
+  uskottavaa arvailua, jota diplomaattinen litterointi ei salli, ja syy pitää deu ensisijaisena lukijana.
+- **Nuolta → ei ole kummankaan mallin merkistössä**, eikä §:ää ole deu:n merkistössä. Nuolet luetaan merkeiksi `>`,
+  `+` ja `-`, ja § luetaan 8:ksi (*§ 3* → *8 3*). Sivulla on 7 nuolta ja 2 §-merkkiä. Tesseract ei voi oppia näitä
+  ilman uudelleenkoulutusta. Ehdotus: koska kirjan nuoli on aina samannäköinen, se etsitään kuvasta mallikuvalla
+  (algoritminen sovitus), ja sen paikalle kirjoitetaan →. Sama tehdään §:lle.
+- Muut deu-virheet ovat samaa tyyppiä kuin sivulla 2506: piste luettiin pilkuksi (5), *Ratlonalität* ja
+  *affıcirt* (fi-ligatuuri), lisäksi välilyöntejä katosi (*A326*, *302/B*).
+
+## Nuolentunnistus (3.11.2026)
+
+`linjasto/merkit.py`: mallikuva tehdään kirjan omista selvistä tapauksista, joissa sana on pelkkä `>`. Epäilyttävän
+sanan (alkaa merkillä `> & + - — – 2` tai `(`) ensimmäistä tai toista mustekuviota verrataan malliin
+korrelaatiolla, ja koko mitataan suhteessa rivin korkeuteen. Seuraavaan kirjaimeen kiinni olevasta kuviosta verrataan
+vain nuolen levyistä alkua.
+
+Kahdella testisivulla (puolikokoiset chattikuvat) nuolia on 10. Niistä tunnistettiin 6, eikä yhtään väärää
+korvausta tullut. Koottu md poikkesi kullasta CER 0,52 % → 0,42 %. Nuolten korrelaatio oli 0,47–0,91 ja muiden
+kokoehdon läpäisseiden kuvioiden enintään 0,34. Raja on 0,45, eli väli on kapea. Täysikokoisilla sivuilla väli
+tarkistetaan muutoslokin tilasta `nuoli_tunnistettu`.
+
+Vernunft, 33 sivua (Ollin Mac, 3.11.2026): mallikuva syntyi 80 tapauksesta, ja nuolia korjattiin 73.
+- Alkuperäiset lukemat: `>` 54, `&` 9, `—` 2 ja loput kiinni seuraavaan sanaan. Numeroita joukossa ei ollut.
+- Liputettuja yksinäisiä `>`-merkkejä jäi 30. Niistä 13 oli kokonaisia nuolia varsineen: kuvio 1,4–1,8 kertaa mallia
+  leveämpi, korrelaatio 0,88–0,97. Mallin mediaani on kapea, koska useimmissa selvissä tapauksissa varsi ja kärki
+  ovat erillisiä kuvioita. Nyt tällainen leveä kuvio hyväksytään korrelaatiolla ≥ 0,85.
+- Loput 17 ovat joko kapeita kuvioita, joiden korrelaatio on 0,09–0,44, tai litteitä viivoja (korkeus 0,04–0,17
+  mallista). Ne jäävät liputetuiksi.
+
+## Piste vai pilkku (4.11.2026)
+
+Sanan lopun pilkku ratkaistaan kuvasta (`merkit.loppumerkki`), koska pilkku ulottuu perusviivan alle ja on
+korkeampi. Mitat ovat x-korkeuden osina, testisivuilta:
+- oikeat pilkut laskeutuvat 0,06–0,46 ja ovat 0,38–0,64 korkeita
+- pilkuksi luetut pisteet laskeutuvat enintään 0,08 ja ovat 0,23–0,38 korkeita
+
+Kun lukijat ovat eri mieltä, raja on väljä (laskeuma ≤ 0,10 ja korkeus ≤ 0,45). Kun molemmat lukivat pilkun, raja
+on tiukka (≤ 0,02 ja ≤ 0,40). Testisivuilla kaikki 11 pilkuksi luettua pistettä korjautuivat, eikä yksikään oikea
+pilkku muuttunut. Koottu md poikkesi kullasta CER 0,42 % → 0,29 %. **Rajat on määritetty samoilla kahdella
+sivulla**, joten ne tarkistetaan uusilla kultasivuilla. Muutosloki: tila `piste_kuvasta`.
+
+## Yksimielinen matala luotettavuus (4.11.2026)
+
+Kun molemmat lukijat lukivat sanan täsmälleen samoin, pelkkä matala luotettavuus ei enää liputa. Testisivuilla
+kaikki 8 tällaista sanaa olivat oikein (*empirischer*, *Idee,*, *B*, *672).*, *Philosophische*…). Liputettujen
+osuus laski 3,9 %:sta 3,2 %:iin. Testisivujen virheistä ilman lippua jäi yksi: *Ratlonalität*, jonka molemmat
+lukijat lukivat samoin ja luotettavuudella ≥ 90. Tämän rajan alle sanakirjalippu ei ulotu.
+
+## Taso 2 testisivuilla (4.11.2026)
+
+Tarkastustaito `.claude/skills/ocr-tarkistus` ja hyväksymissäännöt (`linjasto/hyvaksynta.py`, pahvin luku 10;
+laajennus: pelkkä välilyöntiero hyväksytään varmuudella korkea tai keski). Claude tarkasti testisivujen 39 kohdetta
+31 rajauskuvasta: 27 vahvistettu, 12 korjattu, joista 3 matalalla varmuudella. 38 hyväksyttiin ja 2 hylättiin:
+*Wi-* (etäisyys 3) ja *allgemei-* (ei tukea), jotka jäivät liputetuiksi.
+
+| Taso | CER | CER (kirj.) | WER | Liputuksia | Uskottavat väärät sanat |
+|---|---|---|---|---|---|
+| 1 | 0,29 % | 0,18 % | 2,26 % | 38 | 0 |
+| 2 | 0,12 % | 0,09 % | 0,59 % | 2 | 0 |
+
+**Varaus:** sama Claude teki kultalitteroinnin ja tarkastuksen, joten ne eivät ole toisistaan riippumattomia. *seiner*
+hyväksyttiin matalalla varmuudella sanakirjan tuella, koska rajauskuvassa i:n piste ei erotu. Tulos on oikea, mutta
+se on päätelty eikä luettu kuvasta, ja se näkyy lokissa.
+
+## Taso 2 koko artikkelilla: Vernunft (4.11.2026)
+
+33 sivua (s. 2486–2519, kuvasta puuttuu s. 2506), 20 948 sanaa. Taso 1 liputti 3,3 % sanoista, ja paketissa oli
+671 kohdetta 539 rajauskuvasta. Claude tarkasti kaikki 671 kohdetta: 444 vahvistettu, 216 korjattu ja 11
+lukukelvoton. Sivun 16 vasemman palstan rivinalut puuttuvat jo alkuperäisestä kuvasta. Olli luki ne
+alkuperäisestä kuvasta (14 vastausta, joista neljä koskee rivejä, joita linjasto ei liputtanut). Tästä syystä
+lukukelvoton-vastaus liputtaa nyt myös liputtamattoman sanan.
+
+Macin ajo (`kokoa --taso 2`): hyväksytty 673, hylätty 19, ei vastausta 4. Tekstiin jäi 23 lippua:
+
+| Syy | Lippuja |
+|---|---|
+| Rivinalku puuttuu kuvasta (s. 16) | 7 |
+| Haamurivit (viereisen tekstin leikattu kopio, 2 riviä) | 4 |
+| Haamusanat (lukukelvoton) | 2 |
+| Korjaus varmuudella keski, ei tukea (mm. 4 × `[...]`, `–`, `§ 8`) | 10 |
+
+Kultaotosta ei ole, joten CER:ää ei mitattu. Rajauskuvien perusteella yleisimmät korjaukset ovat välilyönti
+viitteissä (`A 326`, `B 7).`, `d. h.`), nuoli `→`, ajatusviiva lukuväleissä, yksinkertaiset lainausmerkit (`‚Tat‘`)
+ja yksittäiset kirjaimet (`Funktlon` → `Funktion`).
