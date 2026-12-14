@@ -6,6 +6,7 @@ lets callers drop words Tesseract was unsure of (--min-conf).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 import pytesseract
@@ -14,6 +15,16 @@ from PIL.Image import Image
 
 # Tesseract's image_to_data emits rows at several levels; words are level 5.
 _WORD_LEVEL = 5
+
+# Akademie-Ausgabe-style margin reference: [volume:page], e.g. '[4:408]'. These
+# print in the page margin and never occur in real body text, so they can be
+# dropped from the text layer (the page image still shows them) to keep copied
+# selections clean. Tolerant of a dropped closing bracket and OCR'd ':' as ';'/'.'.
+_MARGIN_REF = re.compile(r"^\[\d{1,3}[:;.]\d{1,4}\]?$")
+
+
+def is_margin_ref(text: str) -> bool:
+    return bool(_MARGIN_REF.match(text.strip()))
 
 
 @dataclass
@@ -30,8 +41,18 @@ class Word:
     word_num: int = 0
 
 
-def ocr_words(image: Image, lang: str = "eng", min_conf: float = 0.0) -> list[Word]:
-    data = pytesseract.image_to_data(image, lang=lang, output_type=Output.DICT)
+def ocr_words(
+    image: Image, lang: str = "eng", min_conf: float = 0.0, psm: int | None = None
+) -> list[Word]:
+    # psm = Tesseract page segmentation mode. Default (None -> 3) does full layout
+    # analysis, which can drop a body line into the gap between two auto-detected
+    # blocks on a single-column page with a margin note. psm 4 ("single column of
+    # variable sizes") or 6 ("single uniform block") avoids those block-boundary
+    # drops on plain book pages.
+    config = f"--psm {psm}" if psm is not None else ""
+    data = pytesseract.image_to_data(
+        image, lang=lang, config=config, output_type=Output.DICT
+    )
     words: list[Word] = []
     for i in range(len(data["text"])):
         if int(data["level"][i]) != _WORD_LEVEL:

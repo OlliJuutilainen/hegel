@@ -12,6 +12,8 @@ Choose by what you want to come out, not by what went in:
 | **bookmarks** (a clickable table of contents) in a PDF | `add_outline.py` (+ helpers below) | a PDF with a text layer |
 | your **old highlights** moved onto a new OCR'd copy | `migrate_annotations.py` | two PDFs of the same scan |
 | **page images cropped** top and bottom to the text block | `vcrop.py` | a folder of .jpg/.png book scans |
+| **plain text** out of a PDF you already OCR'd, without OCR again | `extract_text.py` | `run_tesseract.py` output (other PDFs: plain extraction) |
+| a **missing page** added from a photo, highlights kept | `insert_page.py` | any PDF and a .jpg/.png |
 
 `pdf_to_markdown.py` decides page by page how to read: from the text layer where the
 PDF has real typesetting, by OCR where the page is a picture. So a JSTOR article, a
@@ -142,7 +144,17 @@ python3 run_tesseract.py copy.pdf copy_OCR.pdf --split-spreads    # one book pag
   the first paragraph. `--drop-running-heads` leaves it out of the text layer.
 - `--text-out` also writes the cleaned paragraphs as plain text, one section per book
   page (`===== PAGE 3a =====` for the left page of the third sheet).
+- `--psm 4` (or `6`) for plain single-column pages: Tesseract's default layout analysis
+  (`3`) can drop a line between two blocks next to a margin note.
+- `--drop-margin-refs` leaves Akademie-Ausgabe margin references (`[4:408]`) out of the
+  text layer, so they aren't copied with the text; the page image keeps them.
 - `--dpi 400` can help with small footnote type.
+- `extract_text.py book_OCR.pdf` writes the same cleaned text afterwards without OCR
+  (`book_OCR.txt`, or a name you give; `-` for stdout).
+- Highlights and handwriting drawn on the PDF get into the page image Tesseract reads.
+  Strip them first and put them back afterwards:
+  `strip_annotations.py marked.pdf clean.pdf`, OCR `clean.pdf`, then
+  `migrate_annotations.py marked.pdf clean_OCR.pdf final.pdf`.
 - Italics are not detected (Tesseract does not report them); use `pdf_to_markdown.py`
   for those.
 
@@ -152,6 +164,15 @@ python3 run_tesseract.py copy.pdf copy_OCR.pdf --split-spreads    # one book pag
   contents; `find_headings.py` drafts one from type sizes when the printed contents
   are too coarse. Edit the draft by hand (see `outline.example.md`), then
   `add_outline.py outline.md book_OCR.pdf book_outlined.pdf` adds the bookmarks.
+- `pdf_outline.py book_OCR.pdf --toc-pages 25-27` drafts it from the printed contents of
+  a PDF that already has a text layer, without OCR (levels from indentation;
+  `--keep-prose` keeps summary lines). `epub_outline.py book.epub outline.md` takes the
+  exact contents of an EPUB of the same edition.
+- In `outline.md`, a `[exact heading]` line under an entry is what's searched for, while
+  the entry's own text is what the bookmark shows. `--body-start N` keeps the search off
+  the book's own contents pages (before PDF page N).
+- `insert_page.py book.pdf missing.jpg book_fixed.pdf --at 53` makes a photo page 53;
+  the highlights on every other page stay where they were.
 - `migrate_annotations.py old.pdf new_OCR.pdf merged.pdf` lifts highlights and notes
   from an old copy of the same scan onto the OCR'd one (same pages, same sizes).
 
