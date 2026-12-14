@@ -18,7 +18,7 @@ from .overlay import (
     get_text_font,
 )
 from .preprocess import Region, prepare_scan
-from .tesseract_ocr import ocr_words
+from .tesseract_ocr import is_margin_ref, ocr_words
 
 
 @dataclass
@@ -39,6 +39,12 @@ class Settings:
     cleanup: bool = True
     # Write the two book pages of a spread as pages of their own, straightened.
     split_spreads: bool = False
+    # Drop Akademie-Ausgabe-style margin references ([4:408]) from the text layer so
+    # they don't get copied along with selected body text. The page image is unaffected.
+    drop_margin_refs: bool = False
+    # Tesseract page segmentation mode (None -> Tesseract default 3). Use 4 or 6 for
+    # single-column book pages where mode 3 occasionally drops a line between blocks.
+    psm: int | None = None
 
 
 def _regions(image, settings: Settings) -> list[Region]:
@@ -86,7 +92,11 @@ def run(
         try:
             image = render.render_page(input_pdf, page_no, settings.dpi)
             for region in _regions(image, settings):
-                words = ocr_words(region.image, lang=settings.lang, min_conf=settings.min_conf)
+                words = ocr_words(
+                    region.image, lang=settings.lang, min_conf=settings.min_conf, psm=settings.psm
+                )
+                if settings.drop_margin_refs:
+                    words = [w for w in words if not is_margin_ref(w.text)]
                 read.append((region, words))
         except Exception as exc:  # one bad page must not abort the whole run
             failures.append((page_no, repr(exc)))

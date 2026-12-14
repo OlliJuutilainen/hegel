@@ -10,6 +10,7 @@ Usage:
     python run_tesseract.py input.pdf out.pdf --dpi 300 --text-out text.txt
     python run_tesseract.py scan.pdf out.pdf --drop-running-heads   # book pages
     python run_tesseract.py copy.pdf out.pdf --split-spreads        # one book page per page
+    python run_tesseract.py kant.pdf out.pdf --lang deu --drop-margin-refs --psm 4
 
 Photocopies: a sheet holding two book pages is read as two pages, the copier's black
 edges and grey shadows are ignored, and tilted pages are read level. The pages keep
@@ -81,6 +82,22 @@ def main() -> int:
         help="Write the two book pages of a photocopied spread as two pages, each "
         "straightened (rebuilds those pages from the image).",
     )
+    parser.add_argument(
+        "--drop-margin-refs",
+        action="store_true",
+        help="Drop Akademie-Ausgabe-style margin references like '[4:408]' from the "
+        "text layer so they aren't copied with selected body text. The page image "
+        "still shows them.",
+    )
+    parser.add_argument(
+        "--psm",
+        type=int,
+        default=None,
+        help="Tesseract page segmentation mode. Default (3) does full layout "
+        "analysis but can drop a line between auto-detected blocks on a "
+        "single-column page. Try 4 (single column, variable sizes) or 6 (single "
+        "uniform block) for plain book pages.",
+    )
     args = parser.parse_args()
     if args.split_spreads and (args.no_cleanup or args.no_rasterize):
         parser.error("--split-spreads can't be combined with --no-cleanup or --no-rasterize")
@@ -104,6 +121,8 @@ def main() -> int:
         drop_running_heads=args.drop_running_heads,
         cleanup=not args.no_cleanup,
         split_spreads=args.split_spreads,
+        drop_margin_refs=args.drop_margin_refs,
+        psm=args.psm,
     )
     failures = run(args.input, args.output, settings, text_sidecar=args.text_out)
 
